@@ -66,9 +66,10 @@ docker compose down
 
 Docker Volume을 사용하므로 컨테이너 종료 후에도 데이터 유지
 
-## 개발 가이드
+### 개발 가이드
 
 - [API 응답 및 예외 처리 컨벤션](docs/api-convention.md)
+- [공통 AI 개발 지침](AGENTS.md)
 
 ### 브랜치 전략
 | 브랜치 | 용도 |
