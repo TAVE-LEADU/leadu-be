@@ -10,6 +10,8 @@
 - Java 17, Spring Boot, Gradle (Groovy)
 - Spring Data JPA, PostgreSQL, Lombok
 - Docker Compose (로컬 DB)
+- Spring Security, OAuth2 Client, OAuth2 Resource Server, JWT
+- Redis (Refresh Token 관리)
 
 의존성과 버전은 `build.gradle`을 기준으로 한다.
 

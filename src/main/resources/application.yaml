@@ -17,3 +17,29 @@ spring:
     properties:
       hibernate:
         format_sql: true
+
+  data:
+    redis:
+      host: localhost
+      port: 6379
+
+  security:
+    oauth2:
+      client:
+        registration:
+          google:
+            client-id: ${GOOGLE_CLIENT_ID}
+            client-secret: ${GOOGLE_CLIENT_SECRET}
+            redirect-uri: "{baseUrl}/api/auth/oauth2/code/{registrationId}"
+            scope:
+              - openid
+              - profile
+              - email
+
+auth:
+  secret: ${JWT_SECRET}
+  issuer: leadu
+  access-token-expiration: 30m
+  refresh-token-expiration: 14d
+  cookie-secure: ${AUTH_COOKIE_SECURE:true}
+  frontend-origin: ${FRONTEND_ORIGIN:http://localhost:5173}
