@@ -43,3 +43,6 @@ auth:
   refresh-token-expiration: 14d
   cookie-secure: ${AUTH_COOKIE_SECURE:true}
   frontend-origin: ${FRONTEND_ORIGIN:http://localhost:5173}
+
+member:
+  pin-secret: ${PIN_SECRET}
