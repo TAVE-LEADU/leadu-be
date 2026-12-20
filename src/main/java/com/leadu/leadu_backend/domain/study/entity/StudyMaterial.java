@@ -21,7 +21,7 @@ public class StudyMaterial {
     @Column(nullable = false, length = 100)
     private String title;
 
-    @Column(nullable = false, length = 2048)
+    @Column(length = 2048)
     private String link;
 
     @Column(columnDefinition = "text")
