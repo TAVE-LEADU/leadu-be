@@ -7,7 +7,9 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
-import static com.leadu.leadu_backend.domain.study.dto.StudyBasicInfoRequest.*;
+import com.leadu.leadu_backend.domain.study.type.LevelDifference;
+import com.leadu.leadu_backend.domain.study.type.ParticipantLevel;
+import com.leadu.leadu_backend.domain.study.type.StudyMode;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class StudyClarificationServiceTest {
@@ -135,4 +137,5 @@ class StudyClarificationServiceTest {
                 .extracting(question -> question.key())
                 .containsExactly("goal", "subField");
     }
+
 }
