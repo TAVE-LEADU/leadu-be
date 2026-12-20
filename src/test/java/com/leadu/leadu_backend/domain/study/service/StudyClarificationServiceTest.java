@@ -137,4 +137,5 @@ class StudyClarificationServiceTest {
                 .extracting(question -> question.key())
                 .containsExactly("goal", "subField");
     }
+
 }
