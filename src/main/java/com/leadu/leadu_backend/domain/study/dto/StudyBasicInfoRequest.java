@@ -1,4 +1,7 @@
 package com.leadu.leadu_backend.domain.study.dto;
+import com.leadu.leadu_backend.domain.study.type.LevelDifference;
+import com.leadu.leadu_backend.domain.study.type.ParticipantLevel;
+import com.leadu.leadu_backend.domain.study.type.StudyMode;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -39,23 +42,4 @@ public record StudyBasicInfoRequest(
             String mustInclude,
             String mustExclude
 ) {
-    public enum ParticipantLevel {
-        BEGINNER,
-        INTERMEDIATE,
-        ADVANCED,
-        UNKNOWN
-    }
-
-    public enum LevelDifference {
-        SMALL,
-        MEDIUM,
-        LARGE,
-        UNKNOWN
-    }
-
-    public enum StudyMode {
-        ONLINE,
-        OFFLINE,
-        HYBRID
-    }
 }
