@@ -41,7 +41,7 @@ public class AuthController {
             throw new BusinessException(ErrorCode.INVALID_REFRESH_TOKEN);
         }
 
-        String accessToken = jwtTokenService.generateAccessToken(leaderId);
+        String accessToken = jwtTokenService.generateLeaderAccessToken(leaderId);
 
         return ApiResponse.ok(new AccessTokenResponse(accessToken));
     }
@@ -56,7 +56,7 @@ public class AuthController {
         validateOrigin(origin);
 
         if (refreshToken != null) {
-            refreshTokenService.deleteRefreshToken(refreshToken);
+            refreshTokenService.deleteLeaderRefreshToken(refreshToken);
         }
 
         ResponseCookie cookie = ResponseCookie

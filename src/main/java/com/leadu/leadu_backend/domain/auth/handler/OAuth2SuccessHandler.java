@@ -62,11 +62,11 @@ public class OAuth2SuccessHandler implements AuthenticationSuccessHandler {
                 Cookie oldCookie = WebUtils.getCookie(request, "refreshToken");
 
                 if (oldCookie != null) {
-                    refreshTokenService.deleteRefreshToken(oldCookie.getValue());
+                    refreshTokenService.deleteLeaderRefreshToken(oldCookie.getValue());
                 }
 
                 String refreshToken =
-                        refreshTokenService.generateRefreshToken(leader.getId());
+                        refreshTokenService.generateLeaderRefreshToken(leader.getId());
 
                 ResponseCookie cookie = ResponseCookie
                         .from("refreshToken", refreshToken)
