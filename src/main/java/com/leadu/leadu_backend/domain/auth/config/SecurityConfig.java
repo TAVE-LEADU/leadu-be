@@ -1,6 +1,7 @@
 package com.leadu.leadu_backend.domain.auth.config;
 
 import com.leadu.leadu_backend.domain.auth.handler.OAuth2SuccessHandler;
+import com.leadu.leadu_backend.domain.auth.type.AuthRole;
 import com.leadu.leadu_backend.global.exception.ErrorCode;
 import com.leadu.leadu_backend.global.response.ErrorResponse;
 import jakarta.servlet.DispatcherType;
@@ -12,12 +13,13 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
-import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
+import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.security.oauth2.server.resource.web.BearerTokenAuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.cors.CorsConfiguration;
@@ -35,6 +37,20 @@ public class SecurityConfig {
     private final OAuth2SuccessHandler oAuth2SuccessHandler;
     private final AuthProperties authProperties;
     private final JsonMapper jsonMapper;
+
+    @Bean
+    public JwtAuthenticationConverter jwtAuthenticationConverter() {
+        JwtGrantedAuthoritiesConverter authoritiesConverter = new JwtGrantedAuthoritiesConverter();
+
+        authoritiesConverter.setAuthoritiesClaimName("role");
+        authoritiesConverter.setAuthorityPrefix("ROLE_");
+
+        JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
+
+        converter.setJwtGrantedAuthoritiesConverter(authoritiesConverter);
+
+        return converter;
+    }
 
     @Bean
     @Order(1)
@@ -67,8 +83,10 @@ public class SecurityConfig {
 
     @Bean
     @Order(2)
-    public SecurityFilterChain apiFilterChain(HttpSecurity http)
-            throws Exception {
+    public SecurityFilterChain apiFilterChain(
+            HttpSecurity http,
+            JwtAuthenticationConverter jwtAuthenticationConverter
+    ) throws Exception {
 
         http
                 .cors(cors -> cors
@@ -88,11 +106,18 @@ public class SecurityConfig {
                                 "/api/auth/refresh",
                                 "/api/auth/logout"
                         ).permitAll()
+                        .requestMatchers("/api/leaders/me")
+                        .hasRole(AuthRole.LEADER.name())
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/studies",
+                                "/api/studies/clarification"
+                        ).hasRole(AuthRole.LEADER.name())
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().denyAll()
                 )
                 .oauth2ResourceServer(resource -> resource
-                        .jwt(Customizer.withDefaults())
+                        .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter))
                         .authenticationEntryPoint(this::handleAuthenticationFailure)
                 )
                 .exceptionHandling(exception -> exception
