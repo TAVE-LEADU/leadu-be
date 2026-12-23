@@ -113,6 +113,10 @@ public class SecurityConfig {
                                 "/api/studies",
                                 "/api/studies/clarification"
                         ).hasRole(AuthRole.LEADER.name())
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/studies/*/weeks/*/publish"
+                        ).hasRole(AuthRole.LEADER.name())
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().denyAll()
                 )
