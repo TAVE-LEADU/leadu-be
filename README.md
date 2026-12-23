@@ -51,6 +51,8 @@ IntelliJ에서 `LeaduBackendApplication` 실행 또는 다음 명령어 사용
 - 서버: `localhost:8080`
 - DB: `localhost:5432`
 - DB 이름: `leadu`
+- API 문서(Swagger): `localhost:8080/swagger-ui/index.html`
+  - 로그인이 필요한 API는 우측 상단 `Authorize`에 Access Token 입력 후 호출
 
 **5. 빌드 및 테스트**
 

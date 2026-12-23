@@ -113,6 +113,11 @@ public class SecurityConfig {
                                 "/api/studies",
                                 "/api/studies/clarification"
                         ).hasRole(AuthRole.LEADER.name())
+                        .requestMatchers(
+                                "/swagger-ui.html",
+                                "/swagger-ui/**",
+                                "/v3/api-docs/**"
+                        ).permitAll()
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().denyAll()
                 )
