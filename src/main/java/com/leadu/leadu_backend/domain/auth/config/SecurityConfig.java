@@ -117,6 +117,11 @@ public class SecurityConfig {
                                 HttpMethod.POST,
                                 "/api/studies/*/weeks/*/publish"
                         ).hasRole(AuthRole.LEADER.name())
+                        .requestMatchers(
+                                "/swagger-ui.html",
+                                "/swagger-ui/**",
+                                "/v3/api-docs/**"
+                        ).permitAll()
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().denyAll()
                 )
