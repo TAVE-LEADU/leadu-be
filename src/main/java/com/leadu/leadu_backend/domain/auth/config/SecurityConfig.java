@@ -114,6 +114,10 @@ public class SecurityConfig {
                                 "/api/studies/clarification"
                         ).hasRole(AuthRole.LEADER.name())
                         .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/studies/*/weeks/*/publish"
+                        ).hasRole(AuthRole.LEADER.name())
+                        .requestMatchers(
                                 "/swagger-ui.html",
                                 "/swagger-ui/**",
                                 "/v3/api-docs/**"
