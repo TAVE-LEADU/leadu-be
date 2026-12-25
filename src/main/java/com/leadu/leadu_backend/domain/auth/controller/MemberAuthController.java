@@ -55,6 +55,50 @@ public class MemberAuthController {
                 ));
     }
 
+    @PostMapping("/refresh")
+    public ApiResponse<AccessTokenResponse> refresh(
+            @PathVariable String inviteCode,
+            @CookieValue(name = "memberRefreshToken", required = false)
+            String refreshToken,
+            @RequestHeader(name = "Origin", required = false)
+            String origin
+    ) {
+        validateOrigin(origin);
+
+        String accessToken = memberAuthService.refresh(
+                inviteCode, refreshToken
+        );
+
+        return ApiResponse.ok(new AccessTokenResponse(accessToken));
+    }
+
+    @PostMapping("/logout")
+    public ResponseEntity<Void> logout(
+            @PathVariable String inviteCode,
+            @CookieValue(name = "memberRefreshToken", required = false)
+            String refreshToken,
+            @RequestHeader(name = "Origin", required = false)
+            String origin
+    ) {
+        validateOrigin(origin);
+
+        memberAuthService.logout(inviteCode, refreshToken);
+
+        // 해당 스터디의 RT 쿠키 만료
+        ResponseCookie cookie = ResponseCookie
+                .from("memberRefreshToken", "")
+                .httpOnly(true)
+                .secure(authProperties.cookieSecure())
+                .sameSite("Lax")
+                .path("/api/auth/members/" + inviteCode)
+                .maxAge(0)
+                .build();
+
+        return ResponseEntity.noContent()
+                .header(HttpHeaders.SET_COOKIE, cookie.toString())
+                .build();
+    }
+
     // CSRF 공격 방어 목적
     private void validateOrigin(String origin) {
         if (!authProperties.frontendOrigin().equals(origin)) {

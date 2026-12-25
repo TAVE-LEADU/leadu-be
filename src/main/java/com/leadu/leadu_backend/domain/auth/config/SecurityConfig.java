@@ -110,7 +110,10 @@ public class SecurityConfig {
                                 HttpMethod.GET, "/api/invitations/*"
                         ).permitAll()
                         .requestMatchers(
-                                HttpMethod.POST, "/api/auth/members/*/login"
+                                HttpMethod.POST,
+                                "/api/auth/members/*/login",
+                                "/api/auth/members/*/refresh",
+                                "/api/auth/members/*/logout"
                         ).permitAll()
                         .requestMatchers("/api/leaders/me")
                         .hasRole(AuthRole.LEADER.name())
