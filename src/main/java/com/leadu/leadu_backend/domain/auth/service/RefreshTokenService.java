@@ -105,11 +105,16 @@ public class RefreshTokenService {
         return data.userId();
     }
 
-    // 로그아웃, 동일 브라우저 재로그인 시 사용
+    // Leader 로그아웃, 동일 브라우저 재로그인 시 사용
     public void deleteLeaderRefreshToken(String token) {
         if (findLeaderId(token) != null) {
-            redisTemplate.delete(getKey(token));
+            deleteRefreshToken(token);
         }
+    }
+
+    // 인증 유형 및 접근 범위가 검증된 RT 삭제
+    void deleteRefreshToken(String token) {
+        redisTemplate.delete(getKey(token));
     }
 
     private String getKey(String token) {

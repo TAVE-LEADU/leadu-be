@@ -45,4 +45,7 @@ public interface MemberRepository extends JpaRepository<Member, Long> {
             @Param("memberId") Long memberId,
             @Param("studyId") Long studyId
     );
+
+    // Member가 지정된 스터디에 속하는지 확인
+    Optional<Member> findByIdAndStudyId(Long memberId, Long studyId);
 }
