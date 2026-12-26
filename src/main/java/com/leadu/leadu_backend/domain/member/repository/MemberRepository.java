@@ -48,4 +48,7 @@ public interface MemberRepository extends JpaRepository<Member, Long> {
 
     // Member가 지정된 스터디에 속하는지 확인
     Optional<Member> findByIdAndStudyId(Long memberId, Long studyId);
+
+    // 내보내지 않은 해당 스터디의 전체 멤버 조회
+    List<Member> findAllByStudyIdAndRemovedAtIsNullOrderByIdAsc(Long studyId);
 }
