@@ -117,6 +117,8 @@ public class SecurityConfig {
                         ).permitAll()
                         .requestMatchers("/api/leaders/me")
                         .hasRole(AuthRole.LEADER.name())
+                        .requestMatchers("/api/members/me")
+                        .hasRole(AuthRole.MEMBER.name())
                         .requestMatchers(
                                 HttpMethod.POST,
                                 "/api/studies",
