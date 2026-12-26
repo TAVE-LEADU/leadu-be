@@ -29,7 +29,12 @@ public enum ErrorCode {
     STUDY_NOT_FOUND(HttpStatus.NOT_FOUND, "스터디를 찾을 수 없습니다."),
 
     // Assignment
-    ASSIGNMENT_ALREADY_PUBLISHED(HttpStatus.CONFLICT, "이미 공개된 과제입니다.");
+    ASSIGNMENT_ALREADY_PUBLISHED(HttpStatus.CONFLICT, "이미 공개된 과제입니다."),
+
+    // Session
+    SESSION_NOT_FOUND(HttpStatus.NOT_FOUND, "회차를 찾을 수 없습니다."),
+    SESSION_ALREADY_CANCELLED(HttpStatus.CONFLICT, "이미 휴강한 회차입니다."),
+    SESSION_ALREADY_ENDED(HttpStatus.CONFLICT, "마감이 지난 회차는 휴강할 수 없습니다.");
 
     private final HttpStatus status;
     private final String message;
