@@ -106,6 +106,15 @@ public class SecurityConfig {
                                 "/api/auth/refresh",
                                 "/api/auth/logout"
                         ).permitAll()
+                        .requestMatchers(
+                                HttpMethod.GET, "/api/invitations/*"
+                        ).permitAll()
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/auth/members/*/login",
+                                "/api/auth/members/*/refresh",
+                                "/api/auth/members/*/logout"
+                        ).permitAll()
                         .requestMatchers("/api/leaders/me")
                         .hasRole(AuthRole.LEADER.name())
                         .requestMatchers(
