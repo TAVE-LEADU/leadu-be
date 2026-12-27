@@ -17,6 +17,7 @@ public enum ErrorCode {
     // Auth
     INVALID_ACCESS_TOKEN(HttpStatus.UNAUTHORIZED, "유효하지 않거나 만료된 액세스 토큰입니다."),
     INVALID_REFRESH_TOKEN(HttpStatus.UNAUTHORIZED, "유효하지 않거나 만료된 리프레시 토큰입니다."),
+    INVALID_MEMBER_CREDENTIALS(HttpStatus.UNAUTHORIZED, "이름 또는 PIN이 올바르지 않습니다."),
 
     // Leader
     LEADER_NOT_FOUND(HttpStatus.NOT_FOUND, "회원을 찾을 수 없습니다."),
@@ -26,8 +27,16 @@ public enum ErrorCode {
     
     // Study
     STUDY_NOT_FOUND(HttpStatus.NOT_FOUND, "스터디를 찾을 수 없습니다."),
-    STUDY_PLAN_GENERATION_NOT_FOUND(HttpStatus.NOT_FOUND, "계획 생성 작업을 찾을 수 없습니다.");
-    
+    STUDY_PLAN_GENERATION_NOT_FOUND(HttpStatus.NOT_FOUND, "계획 생성 작업을 찾을 수 없습니다."),
+
+    // Assignment
+    ASSIGNMENT_ALREADY_PUBLISHED(HttpStatus.CONFLICT, "이미 공개된 과제입니다."),
+
+    // Session
+    SESSION_NOT_FOUND(HttpStatus.NOT_FOUND, "회차를 찾을 수 없습니다."),
+    SESSION_ALREADY_CANCELLED(HttpStatus.CONFLICT, "이미 휴강한 회차입니다."),
+    SESSION_ALREADY_ENDED(HttpStatus.CONFLICT, "마감이 지난 회차는 휴강할 수 없습니다.");
+
     private final HttpStatus status;
     private final String message;
 }

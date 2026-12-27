@@ -4,6 +4,8 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
+import org.springframework.security.oauth2.core.OAuth2TokenValidator;
+import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.*;
 
@@ -32,29 +34,32 @@ public class JwtConfig {
     }
 
     @Bean
-    public JwtDecoder jwtDecoder(SecretKey jwtSecretKey, AuthProperties properties) {
-
+    public JwtDecoder jwtDecoder(
+            SecretKey jwtSecretKey,
+            AuthProperties properties,
+            JwtIdentityValidator jwtIdentityValidator
+    ) {
         NimbusJwtDecoder decoder =
                 NimbusJwtDecoder.withSecretKey(jwtSecretKey)
                         .macAlgorithm(MacAlgorithm.HS256)
                         .build();
 
-        decoder.setJwtValidator(
+        OAuth2TokenValidator<Jwt> defaultValidator =
                 new DelegatingOAuth2TokenValidator<>(
                         JwtValidators.createDefaultWithIssuer(properties.issuer()),
-                        new JwtClaimValidator<Instant>("exp", Objects::nonNull),
-                        new JwtClaimValidator<String>("sub", this::isValidLeaderId)
-                )
-        );
+                        new JwtClaimValidator<Instant>("exp", Objects::nonNull)
+                );
+
+        decoder.setJwtValidator(jwt -> {
+            OAuth2TokenValidatorResult result = defaultValidator.validate(jwt);
+
+            if (result.hasErrors()) {
+                return result;
+            }
+
+            return jwtIdentityValidator.validate(jwt);
+        });
 
         return decoder;
-    }
-
-    private boolean isValidLeaderId(String subject) {
-        try {
-            return Long.parseLong(subject) > 0;
-        } catch (NumberFormatException e) {
-            return false;
-        }
     }
 }

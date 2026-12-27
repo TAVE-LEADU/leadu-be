@@ -74,4 +74,13 @@ public class Member {
     public static Member createPinMember(Study study, String pinHash) {
         return new Member(study, null, null, pinHash);
     }
+
+    // 최초 로그인 시 이름 및 참여 시각 등록
+    public void join(String name) {
+        Instant now = Instant.now();
+
+        this.name = name;
+        this.joinedAt = now;
+        this.updatedAt = now;
+    }
 }
