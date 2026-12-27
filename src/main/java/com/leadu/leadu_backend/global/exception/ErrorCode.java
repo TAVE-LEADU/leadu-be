@@ -22,8 +22,12 @@ public enum ErrorCode {
     LEADER_NOT_FOUND(HttpStatus.NOT_FOUND, "회원을 찾을 수 없습니다."),
 
     // Member
-    MEMBERS_ALREADY_CREATED(HttpStatus.CONFLICT, "이미 멤버가 생성된 스터디입니다.");
-
+    MEMBERS_ALREADY_CREATED(HttpStatus.CONFLICT, "이미 멤버가 생성된 스터디입니다."),
+    
+    // Study
+    STUDY_NOT_FOUND(HttpStatus.NOT_FOUND, "스터디를 찾을 수 없습니다."),
+    STUDY_PLAN_GENERATION_NOT_FOUND(HttpStatus.NOT_FOUND, "계획 생성 작업을 찾을 수 없습니다.");
+    
     private final HttpStatus status;
     private final String message;
 }
