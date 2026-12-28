@@ -8,6 +8,7 @@ public record SessionResponse(
         Long sessionId,
         Integer weekNo,
         LocalDateTime deadlineAt,
+        LocalDateTime lateDeadlineAt,
         boolean cancelled
 ) {
     public static SessionResponse from(StudySession session) {
@@ -15,6 +16,7 @@ public record SessionResponse(
                 session.getId(),
                 session.getWeekNo(),
                 session.getDeadlineAt(),
+                session.getLateDeadlineAt(),
                 session.isCancelled()
         );
     }

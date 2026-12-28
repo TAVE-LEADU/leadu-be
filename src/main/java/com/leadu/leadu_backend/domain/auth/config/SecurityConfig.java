@@ -132,6 +132,12 @@ public class SecurityConfig {
                         ).hasRole(AuthRole.LEADER.name())
                         .requestMatchers("/api/studies/*/sessions/**")
                         .hasRole(AuthRole.LEADER.name())
+                        .requestMatchers("/api/members/me/weeks/**")
+                        .hasRole(AuthRole.MEMBER.name())
+                        .requestMatchers(
+                                "/api/studies/*/weeks/*/submissions",
+                                "/api/studies/*/submissions/**"
+                        ).hasRole(AuthRole.LEADER.name())
                         .requestMatchers(
                                 "/swagger-ui.html",
                                 "/swagger-ui/**",

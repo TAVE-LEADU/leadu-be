@@ -30,12 +30,18 @@ public enum ErrorCode {
     STUDY_PLAN_GENERATION_NOT_FOUND(HttpStatus.NOT_FOUND, "계획 생성 작업을 찾을 수 없습니다."),
 
     // Assignment
+    ASSIGNMENT_NOT_FOUND(HttpStatus.NOT_FOUND, "과제를 찾을 수 없습니다."),
     ASSIGNMENT_ALREADY_PUBLISHED(HttpStatus.CONFLICT, "이미 공개된 과제입니다."),
 
     // Session
     SESSION_NOT_FOUND(HttpStatus.NOT_FOUND, "회차를 찾을 수 없습니다."),
     SESSION_ALREADY_CANCELLED(HttpStatus.CONFLICT, "이미 휴강한 회차입니다."),
-    SESSION_ALREADY_ENDED(HttpStatus.CONFLICT, "마감이 지난 회차는 휴강할 수 없습니다.");
+    SESSION_ALREADY_ENDED(HttpStatus.CONFLICT, "마감이 지난 회차는 휴강할 수 없습니다."),
+
+    // Submission
+    SUBMISSION_NOT_FOUND(HttpStatus.NOT_FOUND, "제출물을 찾을 수 없습니다."),
+    SUBMISSION_LOCKED(HttpStatus.CONFLICT, "마감이 지나 제출물을 수정할 수 없습니다."),
+    SUBMISSION_CLOSED(HttpStatus.CONFLICT, "제출 기한이 끝났습니다.");
 
     private final HttpStatus status;
     private final String message;
