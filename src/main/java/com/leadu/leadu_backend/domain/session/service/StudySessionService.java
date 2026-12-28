@@ -26,19 +26,27 @@ import java.util.List;
 public class StudySessionService {
 
     private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
+    private static final LocalTime LATE_DEADLINE_TIME = LocalTime.of(23, 59);
 
     private final StudySessionRepository studySessionRepository;
     private final StudyRepository studyRepository;
 
-    // 스터디 시작 시 호출. 시작일 다음 마감 요일부터 한 주씩
+    // 스터디 시작 시 호출. 시작일 다음 마감 요일부터 한 주씩, lateDay가 null이면 지각 안 받음
     @Transactional
-    public void createSessions(Study study, int weeks, LocalDate startDate, DayOfWeek dueDay, LocalTime dueTime) {
+    public void createSessions(
+            Study study, int weeks, LocalDate startDate, DayOfWeek dueDay, LocalTime dueTime, DayOfWeek lateDay
+    ) {
         LocalDate firstDue = startDate.with(TemporalAdjusters.next(dueDay));
         List<StudySession> sessions = new ArrayList<>();
 
         for (int week = 1; week <= weeks; week++) {
-            LocalDateTime deadline = LocalDateTime.of(firstDue.plusWeeks(week - 1), dueTime);
-            sessions.add(StudySession.of(study, week, deadline));
+            LocalDate dueDate = firstDue.plusWeeks(week - 1);
+            LocalDateTime deadline = LocalDateTime.of(dueDate, dueTime);
+            // 지각 마감 = 그 주 마감 다음에 오는 지각 요일 23:59
+            LocalDateTime lateDeadline = lateDay == null
+                    ? null
+                    : LocalDateTime.of(dueDate.with(TemporalAdjusters.next(lateDay)), LATE_DEADLINE_TIME);
+            sessions.add(StudySession.of(study, week, deadline, lateDeadline));
         }
 
         studySessionRepository.saveAll(sessions);
@@ -53,6 +61,7 @@ public class StudySessionService {
                 .toList();
     }
 
+    // 휴강 (preview=true면 결과만 보여 주고 바꾸지 않음)
     @Transactional
     public SessionCancelResponse cancel(Long leaderId, Long studyId, Long sessionId, boolean preview) {
         return cancel(leaderId, studyId, sessionId, preview, LocalDateTime.now(SEOUL));
@@ -72,6 +81,7 @@ public class StudySessionService {
             throw new BusinessException(ErrorCode.SESSION_ALREADY_ENDED);
         }
 
+        // 휴강할 주부터 마지막 주까지가 한 칸씩 밀릴 대상
         List<StudySession> sessions = studySessionRepository.findByStudyIdOrderByDeadlineAt(studyId);
         List<StudySession> shifting = sessions.stream()
                 .filter(session -> !session.isCancelled())
@@ -99,7 +109,11 @@ public class StudySessionService {
         for (int i = shifting.size() - 1; i > 0; i--) {
             shifting.get(i).changeWeek(shifting.get(i - 1).getWeekNo());
         }
-        studySessionRepository.save(StudySession.of(study, lastWeekNo, newDeadline));
+        // 끝에 한 주 추가 (마감·지각 마감 모두 마지막 주 + 1주)
+        LocalDateTime newLateDeadline = last.getLateDeadlineAt() == null
+                ? null
+                : last.getLateDeadlineAt().plusWeeks(1);
+        studySessionRepository.save(StudySession.of(study, lastWeekNo, newDeadline, newLateDeadline));
         target.cancel();
 
         return response;

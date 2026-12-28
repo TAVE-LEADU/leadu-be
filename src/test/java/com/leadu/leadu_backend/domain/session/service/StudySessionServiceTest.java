@@ -35,6 +35,7 @@ class StudySessionServiceTest {
     private static final Long LEADER_ID = 1L;
     private static final Long STUDY_ID = 10L;
     private static final LocalDateTime FIRST_DEADLINE = LocalDateTime.of(2026, 12, 3, 23, 59);
+    private static final LocalDateTime FIRST_LATE_DEADLINE = LocalDateTime.of(2026, 12, 6, 23, 59);
     private static final LocalDateTime NOW = LocalDateTime.of(2026, 12, 14, 12, 0);
 
     @Mock
@@ -56,10 +57,12 @@ class StudySessionServiceTest {
         study = new Study(leader, "UI 디자인 입문 8주", "invite-code");
         ReflectionTestUtils.setField(study, "id", STUDY_ID);
 
-        // 8주, 매주 목요일 23:59 마감
+        // 8주, 매주 목요일 23:59 마감, 일요일 23:59까지 지각
         sessions = new ArrayList<>();
         for (int week = 1; week <= 8; week++) {
-            StudySession session = StudySession.of(study, week, FIRST_DEADLINE.plusWeeks(week - 1));
+            StudySession session = StudySession.of(
+                    study, week, FIRST_DEADLINE.plusWeeks(week - 1), FIRST_LATE_DEADLINE.plusWeeks(week - 1)
+            );
             ReflectionTestUtils.setField(session, "id", (long) week);
             sessions.add(session);
         }
@@ -69,18 +72,35 @@ class StudySessionServiceTest {
     void 시작일_다음_마감_요일부터_한_주씩_회차를_만든다() {
         // 2026-12-01은 화요일
         studySessionService.createSessions(
-                study, 3, LocalDate.of(2026, 12, 1), DayOfWeek.THURSDAY, LocalTime.of(23, 59)
+                study, 3, LocalDate.of(2026, 12, 1), DayOfWeek.THURSDAY, LocalTime.of(23, 59), null
         );
 
-        @SuppressWarnings("unchecked")
-        ArgumentCaptor<List<StudySession>> captor = ArgumentCaptor.forClass(List.class);
-        verify(studySessionRepository).saveAll(captor.capture());
-
-        List<StudySession> created = captor.getValue();
+        List<StudySession> created = captureCreated();
         assertEquals(3, created.size());
         assertEquals(LocalDateTime.of(2026, 12, 3, 23, 59), created.get(0).getDeadlineAt());
         assertEquals(LocalDateTime.of(2026, 12, 17, 23, 59), created.get(2).getDeadlineAt());
         assertEquals(3, created.get(2).getWeekNo());
+    }
+
+    @Test
+    void 지각_요일을_고르면_마감_다음_그_요일_23시59분이_지각_마감이다() {
+        // 목요일 마감 + 일요일 지각
+        studySessionService.createSessions(
+                study, 2, LocalDate.of(2026, 12, 1), DayOfWeek.THURSDAY, LocalTime.of(18, 0), DayOfWeek.SUNDAY
+        );
+
+        List<StudySession> created = captureCreated();
+        assertEquals(LocalDateTime.of(2026, 12, 6, 23, 59), created.get(0).getLateDeadlineAt());
+        assertEquals(LocalDateTime.of(2026, 12, 13, 23, 59), created.get(1).getLateDeadlineAt());
+    }
+
+    @Test
+    void 지각_요일이_없으면_지각_마감도_없다() {
+        studySessionService.createSessions(
+                study, 1, LocalDate.of(2026, 12, 1), DayOfWeek.THURSDAY, LocalTime.of(23, 59), null
+        );
+
+        assertNull(captureCreated().get(0).getLateDeadlineAt());
     }
 
     @Test
@@ -100,6 +120,7 @@ class StudySessionServiceTest {
         verify(studySessionRepository).save(captor.capture());
         assertEquals(8, captor.getValue().getWeekNo());
         assertEquals(FIRST_DEADLINE.plusWeeks(8), captor.getValue().getDeadlineAt());
+        assertEquals(FIRST_LATE_DEADLINE.plusWeeks(8), captor.getValue().getLateDeadlineAt());
 
         assertEquals(1, response.cancelCount());
         assertEquals(LocalDate.of(2026, 12, 17), response.shiftFrom());
@@ -172,6 +193,13 @@ class StudySessionServiceTest {
 
         assertEquals(ErrorCode.STUDY_NOT_FOUND, e.getErrorCode());
         verifyNoInteractions(studySessionRepository);
+    }
+
+    private List<StudySession> captureCreated() {
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<StudySession>> captor = ArgumentCaptor.forClass(List.class);
+        verify(studySessionRepository).saveAll(captor.capture());
+        return captor.getValue();
     }
 
     private void givenStudy() {
