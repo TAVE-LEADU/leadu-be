@@ -132,7 +132,7 @@ public class SecurityConfig {
                         ).hasRole(AuthRole.LEADER.name())
                         .requestMatchers("/api/studies/*/sessions/**")
                         .hasRole(AuthRole.LEADER.name())
-                        .requestMatchers("/api/members/me/weeks/**")
+                        .requestMatchers("/api/members/me/weeks/**", "/api/members/me/this-week")
                         .hasRole(AuthRole.MEMBER.name())
                         .requestMatchers(
                                 "/api/studies/*/weeks/*/submissions",
