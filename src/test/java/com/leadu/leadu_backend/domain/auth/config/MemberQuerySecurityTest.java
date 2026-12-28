@@ -5,6 +5,7 @@ import com.leadu.leadu_backend.domain.member.controller.MemberController;
 import com.leadu.leadu_backend.domain.member.dto.MemberListItemResponse;
 import com.leadu.leadu_backend.domain.member.dto.MemberMeResponse;
 import com.leadu.leadu_backend.domain.member.service.MemberQueryService;
+import com.leadu.leadu_backend.domain.member.service.MemberService;
 import com.leadu.leadu_backend.global.exception.BusinessException;
 import com.leadu.leadu_backend.global.exception.ErrorCode;
 import org.junit.jupiter.api.BeforeEach;
@@ -204,7 +205,7 @@ class MemberQuerySecurityTest {
         when(decoder.decode(token)).thenReturn(builder.build());
     }
 
-    // 기존 MVC 테스트 설정을 재사용하고 Member 조회 관련 Bean만 추가
+    // 기존 MVC 테스트 설정을 재사용하고 Member 관련 Bean만 추가
     @TestConfiguration(proxyBeanMethods = false)
     static class MemberQueryMvcTestConfig {
 
@@ -214,8 +215,16 @@ class MemberQuerySecurityTest {
         }
 
         @Bean
-        MemberController memberController(MemberQueryService service) {
-            return new MemberController(service);
+        MemberService memberService() {
+            return mock(MemberService.class);
+        }
+
+        @Bean
+        MemberController memberController(
+                MemberQueryService queryService,
+                MemberService memberService
+        ) {
+            return new MemberController(queryService, memberService);
         }
     }
 }

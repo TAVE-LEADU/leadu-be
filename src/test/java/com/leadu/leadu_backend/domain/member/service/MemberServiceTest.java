@@ -6,6 +6,7 @@ import com.leadu.leadu_backend.domain.member.dto.MemberPinResponse;
 import com.leadu.leadu_backend.domain.member.entity.Member;
 import com.leadu.leadu_backend.domain.member.repository.MemberRepository;
 import com.leadu.leadu_backend.domain.study.entity.Study;
+import com.leadu.leadu_backend.domain.study.repository.StudyRepository;
 import com.leadu.leadu_backend.global.exception.BusinessException;
 import com.leadu.leadu_backend.global.exception.ErrorCode;
 import org.junit.jupiter.api.BeforeEach;
@@ -37,6 +38,9 @@ class MemberServiceTest {
 
     @Mock
     private PasswordEncoder pinPasswordEncoder;
+
+    @Mock
+    private StudyRepository studyRepository;
 
     @InjectMocks
     private MemberService memberService;
@@ -158,7 +162,7 @@ class MemberServiceTest {
         mockMemberSave();
         // 실제 환경변수 대신 테스트 실행마다 임시 Pepper를 생성한다.
         PasswordEncoder encoder = new PinConfig().pinPasswordEncoder(UUID.randomUUID().toString());
-        MemberService service = new MemberService(memberRepository, encoder);
+        MemberService service = new MemberService(memberRepository, encoder, studyRepository);
 
         MemberPinResponse response = service.createMembers(study, 2).get(0);
 

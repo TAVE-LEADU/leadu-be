@@ -123,6 +123,10 @@ public class SecurityConfig {
                         .hasRole(AuthRole.LEADER.name())
                         .requestMatchers(
                                 HttpMethod.POST,
+                                "/api/studies/*/members/*/pin"
+                        ).hasRole(AuthRole.LEADER.name())
+                        .requestMatchers(
+                                HttpMethod.POST,
                                 "/api/studies",
                                 "/api/studies/clarification"
                         ).hasRole(AuthRole.LEADER.name())

@@ -4,13 +4,14 @@ import com.leadu.leadu_backend.domain.auth.annotation.CurrentLeaderId;
 import com.leadu.leadu_backend.domain.auth.annotation.CurrentMemberId;
 import com.leadu.leadu_backend.domain.member.dto.MemberListItemResponse;
 import com.leadu.leadu_backend.domain.member.dto.MemberMeResponse;
+import com.leadu.leadu_backend.domain.member.dto.MemberPinResponse;
 import com.leadu.leadu_backend.domain.member.service.MemberQueryService;
+import com.leadu.leadu_backend.domain.member.service.MemberService;
 import com.leadu.leadu_backend.global.response.ApiResponse;
 import lombok.RequiredArgsConstructor;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.http.CacheControl;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
@@ -20,6 +21,7 @@ import java.util.List;
 public class MemberController {
 
     private final MemberQueryService memberQueryService;
+    private final MemberService memberService;
 
     @GetMapping("/members/me")
     public ApiResponse<MemberMeResponse> getMyInfo(
@@ -36,5 +38,19 @@ public class MemberController {
         return ApiResponse.ok(
                 memberQueryService.getMembers(leaderId, studyId)
         );
+    }
+
+    @PostMapping("/studies/{studyId}/members/{memberId}/pin")
+    public ResponseEntity<ApiResponse<MemberPinResponse>> reissuePin(
+            @CurrentLeaderId Long leaderId,
+            @PathVariable Long studyId,
+            @PathVariable Long memberId
+    ) {
+        MemberPinResponse response = memberService.reissuePin(leaderId, studyId, memberId);
+
+        // 원본 PIN이 포함된 응답의 캐싱 방지
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(ApiResponse.ok(response));
     }
 }
