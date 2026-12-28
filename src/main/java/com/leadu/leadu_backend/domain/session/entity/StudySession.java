@@ -38,17 +38,22 @@ public class StudySession {
     @Column(name = "deadline_at", nullable = false)
     private LocalDateTime deadlineAt;
 
+    // 지각 제출 마감 (null이면 지각 안 받음)
+    @Column(name = "late_deadline_at")
+    private LocalDateTime lateDeadlineAt;
+
     @Column(nullable = false)
     private boolean cancelled;
 
-    private StudySession(Study study, Integer weekNo, LocalDateTime deadlineAt) {
+    private StudySession(Study study, Integer weekNo, LocalDateTime deadlineAt, LocalDateTime lateDeadlineAt) {
         this.study = study;
         this.weekNo = weekNo;
         this.deadlineAt = deadlineAt;
+        this.lateDeadlineAt = lateDeadlineAt;
     }
 
-    public static StudySession of(Study study, int weekNo, LocalDateTime deadlineAt) {
-        return new StudySession(study, weekNo, deadlineAt);
+    public static StudySession of(Study study, int weekNo, LocalDateTime deadlineAt, LocalDateTime lateDeadlineAt) {
+        return new StudySession(study, weekNo, deadlineAt, lateDeadlineAt);
     }
 
     public void cancel() {

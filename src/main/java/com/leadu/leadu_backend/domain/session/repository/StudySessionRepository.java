@@ -11,4 +11,6 @@ public interface StudySessionRepository extends JpaRepository<StudySession, Long
     List<StudySession> findByStudyIdOrderByDeadlineAt(Long studyId);
 
     Optional<StudySession> findByIdAndStudyId(Long id, Long studyId);
+
+    Optional<StudySession> findByStudyIdAndWeekNo(Long studyId, Integer weekNo);
 }
