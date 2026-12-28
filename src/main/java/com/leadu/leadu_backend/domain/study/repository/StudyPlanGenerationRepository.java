@@ -7,4 +7,5 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.UUID;
 
 public interface StudyPlanGenerationRepository extends JpaRepository<StudyPlanGeneration, UUID> {
+
 }

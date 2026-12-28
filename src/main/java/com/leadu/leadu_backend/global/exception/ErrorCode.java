@@ -28,6 +28,7 @@ public enum ErrorCode {
     // Study
     STUDY_NOT_FOUND(HttpStatus.NOT_FOUND, "스터디를 찾을 수 없습니다."),
     STUDY_PLAN_GENERATION_NOT_FOUND(HttpStatus.NOT_FOUND, "계획 생성 작업을 찾을 수 없습니다."),
+    STUDY_PLAN_PROFILE_NOT_FOUND(HttpStatus.CONFLICT, "스터디 계획 기본 정보를 먼저 입력해 주세요."),
 
     // Assignment
     ASSIGNMENT_ALREADY_PUBLISHED(HttpStatus.CONFLICT, "이미 공개된 과제입니다."),

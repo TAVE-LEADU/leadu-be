@@ -1,5 +1,6 @@
 package com.leadu.leadu_backend.domain.study.entity;
 
+import com.leadu.leadu_backend.domain.study.dto.StudyPlanGenerationInput;
 import com.leadu.leadu_backend.domain.study.dto.StudyPlanGenerationResponse.Status;
 import com.leadu.leadu_backend.domain.study.dto.StudyPlanPreviewResponse;
 import jakarta.persistence.*;
@@ -30,11 +31,16 @@ public class StudyPlanGeneration {
     @Column(columnDefinition = "jsonb")
     private StudyPlanPreviewResponse preview;
 
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(columnDefinition = "jsonb")
+    private StudyPlanGenerationInput inputSnapshot;
+
     protected StudyPlanGeneration() {
     }
 
-    public StudyPlanGeneration(Study study) {
+    public StudyPlanGeneration(Study study, StudyPlanGenerationInput inputSnapshot) {
         this.study = study;
+        this.inputSnapshot = inputSnapshot;
         this.status = Status.PENDING;
     }
 

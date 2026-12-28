@@ -1,6 +1,7 @@
 package com.leadu.leadu_backend.domain.study.entity;
 
 import com.leadu.leadu_backend.domain.leader.entity.Leader;
+import com.leadu.leadu_backend.domain.study.dto.StudyPlanGenerationInput;
 import com.leadu.leadu_backend.domain.study.dto.StudyPlanGenerationResponse.Status;
 import com.leadu.leadu_backend.domain.study.dto.StudyPlanPreviewResponse;
 import org.junit.jupiter.api.Test;
@@ -10,6 +11,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.mock;
 
 class StudyPlanGenerationTest {
 
@@ -47,6 +49,6 @@ class StudyPlanGenerationTest {
     private StudyPlanGeneration newGeneration() {
         Leader leader = new Leader("google-id", "스터디장", "leader@example.com");
         Study study = new Study(leader, "CSV 스터디", "invite-code");
-        return new StudyPlanGeneration(study);
+        return new StudyPlanGeneration(study,mock(StudyPlanGenerationInput.class));
     }
 }
