@@ -24,9 +24,10 @@ public enum ErrorCode {
 
     // Member
     MEMBERS_ALREADY_CREATED(HttpStatus.CONFLICT, "이미 멤버가 생성된 스터디입니다."),
-
+    
     // Study
     STUDY_NOT_FOUND(HttpStatus.NOT_FOUND, "스터디를 찾을 수 없습니다."),
+    STUDY_PLAN_GENERATION_NOT_FOUND(HttpStatus.NOT_FOUND, "계획 생성 작업을 찾을 수 없습니다."),
 
     // Assignment
     ASSIGNMENT_ALREADY_PUBLISHED(HttpStatus.CONFLICT, "이미 공개된 과제입니다."),
