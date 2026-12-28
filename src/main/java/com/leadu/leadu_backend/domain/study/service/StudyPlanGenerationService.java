@@ -1,5 +1,6 @@
 package com.leadu.leadu_backend.domain.study.service;
 
+import com.leadu.leadu_backend.domain.study.client.CurriculumClient;
 import com.leadu.leadu_backend.domain.study.dto.StudyPlanGenerationAcceptedResponse;
 import com.leadu.leadu_backend.domain.study.dto.StudyPlanGenerationInput;
 import com.leadu.leadu_backend.domain.study.dto.StudyPlanGenerationResponse;
@@ -18,6 +19,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import com.leadu.leadu_backend.domain.study.event.StudyPlanGenerationRequested;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.web.client.RestClientException;
 
 import java.util.List;
 import java.util.UUID;
@@ -32,6 +34,7 @@ public class StudyPlanGenerationService {
     private final StudyPlanProfileRepository profileRepository;
     private final StudyMaterialRepository materialRepository;
     private final StudyClarificationAnswerRepository clarificationAnswerRepository;
+    private final CurriculumClient curriculumClient;
 
     private StudyPlanGenerationInput loadGenerationInput(Study study) {
         Long studyId = study.getId();
@@ -155,11 +158,17 @@ public class StudyPlanGenerationService {
                             ErrorCode.STUDY_PLAN_GENERATION_NOT_FOUND
                     ));
 
+            var failure = generation.getStatus() == StudyPlanGenerationResponse.Status.FAILED
+                    ? new StudyPlanGenerationResponse.Failure(
+                    "CURRICULUM_GENERATION_FAILED",
+                    "스터디 계획 생성에 실패했습니다.")
+                    : null;
+
             return new StudyPlanGenerationResponse(
                     generation.getId(),
                     generation.getStatus(),
                     generation.getPreview(),
-                    null
+                    failure
             );
         }
 
@@ -170,7 +179,13 @@ public class StudyPlanGenerationService {
                             ErrorCode.STUDY_PLAN_GENERATION_NOT_FOUND
                     ));
 
-            StudyPlanPreviewResponse preview = getSampleResult(generationId).preview();
+            StudyPlanPreviewResponse preview;
+            try {
+                preview = curriculumClient.generate(generation.getInputSnapshot());
+            } catch (RestClientException exception) {
+                generation.fail();
+                return;
+            }
             generation.complete(preview);
         }
 }

@@ -3,14 +3,18 @@ package com.leadu.leadu_backend.domain.study.service;
 import com.leadu.leadu_backend.domain.leader.entity.Leader;
 import com.leadu.leadu_backend.domain.study.dto.StudyPlanGenerationInput;
 import com.leadu.leadu_backend.domain.study.dto.StudyPlanGenerationResponse;
+import com.leadu.leadu_backend.domain.study.dto.StudyPlanPreviewResponse;
 import com.leadu.leadu_backend.domain.study.dto.StudyPlanPreviewResponse.WeekPlan;
 import com.leadu.leadu_backend.domain.study.entity.*;
 import com.leadu.leadu_backend.domain.study.repository.*;
 import com.leadu.leadu_backend.global.exception.BusinessException;
 import com.leadu.leadu_backend.global.exception.ErrorCode;
+import com.leadu.leadu_backend.domain.study.client.CurriculumClient;
+
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.web.client.RestClientException;
 
 import java.util.List;
 import java.util.Optional;
@@ -20,6 +24,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class StudyPlanGenerationServiceTest {
+    private final CurriculumClient curriculumClient = mock(CurriculumClient.class);
 
     StudyPlanGenerationService service = new StudyPlanGenerationService(
             mock(StudyRepository.class),
@@ -27,7 +32,8 @@ class StudyPlanGenerationServiceTest {
             mock(ApplicationEventPublisher.class),
             mock(StudyPlanProfileRepository.class),
             mock(StudyMaterialRepository.class),
-            mock(StudyClarificationAnswerRepository.class)
+            mock(StudyClarificationAnswerRepository.class),
+            curriculumClient
     );
 
     @Test
@@ -50,7 +56,7 @@ class StudyPlanGenerationServiceTest {
     }
 
     @Test
-    void 생성_작업을_처리하면_2주짜리_미리보기가_저장된다() {
+    void 저장된_입력_스냅샷을_생성기에_전달하고_결과를_저장한다() {
         UUID generationId = UUID.randomUUID();
         StudyRepository studyRepository = mock(StudyRepository.class);
         StudyPlanGenerationRepository generationRepository =
@@ -61,24 +67,75 @@ class StudyPlanGenerationServiceTest {
                 mock(ApplicationEventPublisher.class),
                 mock(StudyPlanProfileRepository.class),
                 mock(StudyMaterialRepository.class),
-                mock(StudyClarificationAnswerRepository.class)
+                mock(StudyClarificationAnswerRepository.class),
+                curriculumClient
         );
 
         Leader leader = new Leader("google-id", "스터디장", "leader@example.com");
         Study study = new Study(leader, "CSV 스터디", "invite-code");
-        StudyPlanGeneration generation = new StudyPlanGeneration(study,
-                mock(StudyPlanGenerationInput.class));
+        StudyPlanGenerationInput input = mock(StudyPlanGenerationInput.class);
+        StudyPlanGeneration generation = new StudyPlanGeneration(study, input);
 
+        StudyPlanPreviewResponse preview =
+                new StudyPlanPreviewResponse("클라이언트가 반환한 계획", List.of());
         when(generationRepository.findById(generationId))
                 .thenReturn(Optional.of(generation));
+        when(curriculumClient.generate(input)).thenReturn(preview);
 
         service.processGeneration(generationId);
 
+        verify(curriculumClient).generate(input);
         assertEquals(StudyPlanGenerationResponse.Status.SUCCEEDED, generation.getStatus());
-        assertNotNull(generation.getPreview());
-        assertEquals(List.of(1, 2), generation.getPreview().weeks().stream()
-                .map(WeekPlan::number)
-                .toList());
+        assertEquals(preview, generation.getPreview());
+    }
+
+    @Test
+    void AI_호출이_실패하면_생성_작업이_FAILED가_된다() {
+
+
+        UUID generationId = UUID.randomUUID();
+        StudyRepository studyRepository = mock(StudyRepository.class);
+        StudyPlanGenerationRepository generationRepository =
+                mock(StudyPlanGenerationRepository.class);
+        StudyPlanGenerationService service = new StudyPlanGenerationService(
+                studyRepository,
+                generationRepository,
+                mock(ApplicationEventPublisher.class),
+                mock(StudyPlanProfileRepository.class),
+                mock(StudyMaterialRepository.class),
+                mock(StudyClarificationAnswerRepository.class),
+                curriculumClient
+        );
+
+        Long leaderId = 1L;
+        Long studyId = 10L;
+
+        Leader leader = mock(Leader.class);
+        Study study = mock(Study.class);
+        when(leader.getId()).thenReturn(leaderId);
+        when(study.getId()).thenReturn(studyId);
+        when(study.getLeader()).thenReturn(leader);
+
+        StudyPlanGenerationInput input = mock(StudyPlanGenerationInput.class);
+        StudyPlanGeneration generation = new StudyPlanGeneration(study, input);
+
+        when(generationRepository.findById(generationId))
+                .thenReturn(Optional.of(generation));
+        when(curriculumClient.generate(input))
+                .thenThrow(new RestClientException("AI 서버 응답 실패"));
+
+        assertDoesNotThrow(() -> service.processGeneration(generationId));
+
+        assertEquals(StudyPlanGenerationResponse.Status.FAILED, generation.getStatus());
+        assertNull(generation.getPreview());
+
+        var response = service.getGeneration(leaderId, studyId, generationId);
+
+        assertEquals(StudyPlanGenerationResponse.Status.FAILED, response.status());
+        assertNull(response.preview());
+        assertNotNull(response.failure());
+        assertEquals("CURRICULUM_GENERATION_FAILED", response.failure().code());
+        assertEquals("스터디 계획 생성에 실패했습니다.", response.failure().message());
     }
 
     @Test
@@ -98,7 +155,8 @@ class StudyPlanGenerationServiceTest {
                 eventPublisher,
                 profileRepository,
                 mock(StudyMaterialRepository.class),
-                mock(StudyClarificationAnswerRepository.class)
+                mock(StudyClarificationAnswerRepository.class),
+                curriculumClient
         );
 
         Leader leader = mock(Leader.class);
@@ -135,7 +193,8 @@ class StudyPlanGenerationServiceTest {
                 eventPublisher,
                 profileRepository,
                 materialRepository,
-                answerRepository
+                answerRepository,
+                curriculumClient
         );
 
         Leader leader = mock(Leader.class);

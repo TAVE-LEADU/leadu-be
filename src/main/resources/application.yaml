@@ -46,3 +46,7 @@ auth:
 
 member:
   pin-secret: ${PIN_SECRET}
+
+leadu:
+  ai:
+    generation-url: ${LEADU_AI_GENERATION_URL:}

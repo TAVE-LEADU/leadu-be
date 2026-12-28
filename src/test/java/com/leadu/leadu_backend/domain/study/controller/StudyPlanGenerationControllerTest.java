@@ -92,6 +92,33 @@ class StudyPlanGenerationControllerTest {
     }
 
     @Test
+    void 실패한_생성_작업을_조회하면_실패_코드와_메시지를_반환한다() throws Exception {
+        Long leaderId = 1L;
+        Long studyId = 10L;
+        UUID generationId = UUID.randomUUID();
+        StudyPlanGenerationService service = mock(StudyPlanGenerationService.class);
+
+        when(service.getGeneration(leaderId, studyId, generationId))
+                .thenReturn(new StudyPlanGenerationResponse(
+                        generationId,
+                        Status.FAILED,
+                        null,
+                        new StudyPlanGenerationResponse.Failure(
+                                "CURRICULUM_GENERATION_FAILED",
+                                "스터디 계획 생성에 실패했습니다."
+                        )
+                ));
+
+        createMockMvc(service, leaderId)
+                .perform(get("/api/studies/{studyId}/plan-generations/{generationId}",
+                        studyId, generationId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("FAILED"))
+                .andExpect(jsonPath("$.data.failure.code").value("CURRICULUM_GENERATION_FAILED"))
+                .andExpect(jsonPath("$.data.failure.message").value("스터디 계획 생성에 실패했습니다."));
+    }
+
+    @Test
     void 생성_작업을_찾을_수_없으면_404를_반환한다() throws Exception {
         Long leaderId = 1L;
         Long studyId = 10L;

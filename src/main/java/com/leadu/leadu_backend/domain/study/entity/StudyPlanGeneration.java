@@ -52,4 +52,12 @@ public class StudyPlanGeneration {
         this.preview = Objects.requireNonNull(preview, "미리보기 결과가 필요합니다.");
         this.status = Status.SUCCEEDED;
     }
+
+    public void fail() {
+        if (status != Status.PENDING && status != Status.RUNNING) {
+            throw new IllegalStateException("진행 중인 생성 작업만 실패 처리할 수 있습니다.");
+        }
+
+        this.status = Status.FAILED;
+    }
 }
