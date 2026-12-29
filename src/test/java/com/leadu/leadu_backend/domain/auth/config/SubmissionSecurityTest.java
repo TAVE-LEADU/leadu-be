@@ -5,6 +5,7 @@ import com.leadu.leadu_backend.domain.submission.controller.SubmissionController
 import com.leadu.leadu_backend.domain.submission.dto.MySubmissionResponse;
 import com.leadu.leadu_backend.domain.submission.dto.SubmissionStatus;
 import com.leadu.leadu_backend.domain.submission.service.SubmissionService;
+import com.leadu.leadu_backend.domain.submission.service.ThisWeekService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -46,6 +47,7 @@ class SubmissionSecurityTest {
 
     private static final String SUBMIT_URL = "/api/members/me/weeks/3/submission";
     private static final String LIST_URL = "/api/studies/10/weeks/3/submissions";
+    private static final String THIS_WEEK_URL = "/api/members/me/this-week";
     private static final String COMMENT_URL = "/api/studies/10/submissions/5/comment";
     private static final String SUBMIT_BODY = """
             {"mainLink": "https://figma.com/board", "checkedCriteria": [1, 3]}
@@ -60,11 +62,14 @@ class SubmissionSecurityTest {
     @Autowired
     private SubmissionService submissionService;
 
+    @Autowired
+    private ThisWeekService thisWeekService;
+
     private MockMvc mvc;
 
     @BeforeEach
     void setUp() {
-        reset(decoder, submissionService);
+        reset(decoder, submissionService, thisWeekService);
 
         mvc = MockMvcBuilders.webAppContextSetup(context)
                 .apply(springSecurity())
@@ -145,6 +150,30 @@ class SubmissionSecurityTest {
         verifyNoInteractions(submissionService);
     }
 
+    @Test
+    @DisplayName("스터디원 토큰이면 이번 주 과제 정보를 볼 수 있다")
+    void memberCanReadThisWeek() throws Exception {
+        mockDecodedToken("member-token", AuthRole.MEMBER);
+
+        mvc.perform(get(THIS_WEEK_URL)
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer member-token"))
+                .andExpect(status().isOk());
+
+        verify(thisWeekService).getThisWeek(7L);
+    }
+
+    @Test
+    @DisplayName("스터디장 토큰으로는 이번 주 과제 정보를 볼 수 없다")
+    void leaderCannotReadThisWeek() throws Exception {
+        mockDecodedToken("leader-token", AuthRole.LEADER);
+
+        mvc.perform(get(THIS_WEEK_URL)
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer leader-token"))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(thisWeekService);
+    }
+
     private void mockDecodedToken(String token, AuthRole role) {
         Instant now = Instant.now();
 
@@ -172,8 +201,13 @@ class SubmissionSecurityTest {
         }
 
         @Bean
-        SubmissionController submissionController(SubmissionService service) {
-            return new SubmissionController(service);
+        ThisWeekService thisWeekService() {
+            return mock(ThisWeekService.class);
+        }
+
+        @Bean
+        SubmissionController submissionController(SubmissionService service, ThisWeekService thisWeekService) {
+            return new SubmissionController(service, thisWeekService);
         }
     }
 }

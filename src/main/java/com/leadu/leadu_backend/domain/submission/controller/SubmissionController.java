@@ -7,7 +7,9 @@ import com.leadu.leadu_backend.domain.submission.dto.MySubmissionResponse;
 import com.leadu.leadu_backend.domain.submission.dto.SubmissionCommentRequest;
 import com.leadu.leadu_backend.domain.submission.dto.SubmissionCommentResponse;
 import com.leadu.leadu_backend.domain.submission.dto.SubmissionRequest;
+import com.leadu.leadu_backend.domain.submission.dto.ThisWeekResponse;
 import com.leadu.leadu_backend.domain.submission.service.SubmissionService;
+import com.leadu.leadu_backend.domain.submission.service.ThisWeekService;
 import com.leadu.leadu_backend.global.response.ApiResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -26,6 +28,13 @@ import java.util.List;
 public class SubmissionController {
 
     private final SubmissionService submissionService;
+    private final ThisWeekService thisWeekService;
+
+    // 스터디원 홈의 이번 주 과제 정보
+    @GetMapping("/members/me/this-week")
+    public ApiResponse<ThisWeekResponse> getThisWeek(@CurrentMemberId Long memberId) {
+        return ApiResponse.ok(thisWeekService.getThisWeek(memberId));
+    }
 
     // 스터디원 과제 제출 (같은 주차는 덮어쓰기)
     @PutMapping("/members/me/weeks/{weekNo}/submission")

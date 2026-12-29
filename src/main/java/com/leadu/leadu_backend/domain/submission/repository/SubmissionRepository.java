@@ -12,5 +12,7 @@ public interface SubmissionRepository extends JpaRepository<Submission, Long> {
 
     List<Submission> findAllByAssignmentId(Long assignmentId);
 
+    int countByAssignmentId(Long assignmentId);
+
     Optional<Submission> findByIdAndAssignmentStudyId(Long id, Long studyId);
 }
