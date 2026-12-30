@@ -6,6 +6,7 @@ import com.leadu.leadu_backend.domain.member.dto.MemberPinResponse;
 import com.leadu.leadu_backend.domain.member.entity.Member;
 import com.leadu.leadu_backend.domain.member.repository.MemberRepository;
 import com.leadu.leadu_backend.domain.study.entity.Study;
+import com.leadu.leadu_backend.domain.study.repository.StudyRepository;
 import com.leadu.leadu_backend.global.exception.BusinessException;
 import com.leadu.leadu_backend.global.exception.ErrorCode;
 import org.junit.jupiter.api.BeforeEach;
@@ -15,13 +16,16 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
 
@@ -32,23 +36,39 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 class MemberServiceTest {
 
+    private static final Long LEADER_ID = 2L;
+    private static final Long STUDY_ID = 1L;
+    private static final Long MEMBER_ID = 7L;
+
+    private static final String OLD_HASH = "old-pin-hash";
+    private static final String OTHER_HASH = "other-pin-hash";
+    private static final String NEW_HASH = "new-pin-hash";
+
     @Mock
     private MemberRepository memberRepository;
 
     @Mock
     private PasswordEncoder pinPasswordEncoder;
 
+    @Mock
+    private StudyRepository studyRepository;
+
     @InjectMocks
     private MemberService memberService;
 
     private Leader leader;
     private Study study;
+    private Member member;
 
     @BeforeEach
     void setUp() {
         leader = new Leader("test-google-id", "테스트 스터디장", "leader@example.com");
+        ReflectionTestUtils.setField(leader, "id", LEADER_ID);
         study = new Study(leader, "CS 스터디", "test-invite-code");
         ReflectionTestUtils.setField(study, "id", 1L);
+
+        member = Member.createPinMember(study, OLD_HASH);
+        ReflectionTestUtils.setField(member, "id", MEMBER_ID);
     }
 
     @Test
@@ -158,7 +178,7 @@ class MemberServiceTest {
         mockMemberSave();
         // 실제 환경변수 대신 테스트 실행마다 임시 Pepper를 생성한다.
         PasswordEncoder encoder = new PinConfig().pinPasswordEncoder(UUID.randomUUID().toString());
-        MemberService service = new MemberService(memberRepository, encoder);
+        MemberService service = new MemberService(memberRepository, encoder, studyRepository);
 
         MemberPinResponse response = service.createMembers(study, 2).get(0);
 
@@ -170,6 +190,157 @@ class MemberServiceTest {
         assertTrue(encoder.matches(response.pin(), pinHash));
     }
 
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    @DisplayName("참여 여부와 관계없이 PIN을 재발급하고 기존 참여 정보를 유지한다")
+    void reissuePin(boolean joined) {
+        if (joined) {
+            member.join("홍길동");
+        }
+
+        String previousName = member.getName();
+        Instant previousJoinedAt = member.getJoinedAt();
+
+        ReflectionTestUtils.setField(member, "authVersion", 2);
+        ReflectionTestUtils.setField(member, "updatedAt", Instant.EPOCH);
+
+        mockReissueTarget();
+
+        when(pinPasswordEncoder.encode(anyString()))
+                .thenReturn(NEW_HASH);
+
+        MemberPinResponse response = memberService.reissuePin(
+                LEADER_ID, STUDY_ID, MEMBER_ID
+        );
+
+        // 신규 PIN 및 인증 버전 검증
+        assertEquals(MEMBER_ID, response.memberId());
+        assertTrue(response.pin().matches("[0-9]{4}"));
+        assertEquals(NEW_HASH, member.getPinHash());
+        assertEquals(3, member.getAuthVersion());
+
+        // 기존 참여 정보 유지 검증
+        assertEquals(MEMBER_ID, member.getId());
+        assertSame(study, member.getStudy());
+        assertEquals(previousName, member.getName());
+        assertEquals(previousJoinedAt, member.getJoinedAt());
+        assertNull(member.getRemovedAt());
+        assertTrue(member.getUpdatedAt().isAfter(Instant.EPOCH));
+
+        // 기존 PIN 및 다른 멤버의 PIN과 중복 검증
+        verify(pinPasswordEncoder).matches(response.pin(), OLD_HASH);
+        verify(pinPasswordEncoder).matches(response.pin(), OTHER_HASH);
+        verify(pinPasswordEncoder).encode(response.pin());
+
+        // Study → Member 순서로 락 조회 메서드를 호출하는지 확인
+        InOrder order = inOrder(studyRepository, memberRepository);
+
+        order.verify(studyRepository).findByIdForUpdate(STUDY_ID);
+        order.verify(memberRepository)
+                .findByIdAndStudyIdForUpdate(MEMBER_ID, STUDY_ID);
+        order.verify(memberRepository)
+                .findAllByStudyIdAndRemovedAtIsNullOrderByIdAsc(STUDY_ID);
+    }
+
+    @Test
+    @DisplayName("기존 PIN 또는 다른 멤버의 PIN과 중복되면 다시 생성한다")
+    void retryDuplicatePin() {
+        mockReissueTarget();
+
+        // 첫 번째 시도: 기존 PIN과 중복
+        // 두 번째 시도: 다른 멤버의 PIN과 중복
+        // 세 번째 시도: 중복 없음
+        when(pinPasswordEncoder.matches(anyString(), eq(OLD_HASH)))
+                .thenReturn(true, false, false);
+
+        when(pinPasswordEncoder.matches(anyString(), eq(OTHER_HASH)))
+                .thenReturn(true, false);
+
+        when(pinPasswordEncoder.encode(anyString()))
+                .thenReturn(NEW_HASH);
+
+        MemberPinResponse response = memberService.reissuePin(
+                LEADER_ID, STUDY_ID, MEMBER_ID
+        );
+
+        verify(pinPasswordEncoder, times(3))
+                .matches(anyString(), eq(OLD_HASH));
+
+        verify(pinPasswordEncoder, times(2))
+                .matches(anyString(), eq(OTHER_HASH));
+
+        // 중복 검증을 통과한 PIN만 해싱 및 저장
+        verify(pinPasswordEncoder).encode(response.pin());
+        assertEquals(NEW_HASH, member.getPinHash());
+        assertEquals(1, member.getAuthVersion());
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    @DisplayName("본인 소유가 아니거나 존재하지 않는 스터디의 PIN 재발급을 거부한다")
+    void rejectUnownedStudy(boolean exists) {
+        when(studyRepository.findByIdForUpdate(STUDY_ID))
+                .thenReturn(exists ? Optional.of(study) : Optional.empty());
+
+        BusinessException exception = assertThrows(
+                BusinessException.class,
+                () -> memberService.reissuePin(3L, STUDY_ID, MEMBER_ID)
+        );
+
+        assertEquals(ErrorCode.STUDY_NOT_FOUND, exception.getErrorCode());
+        verifyNoInteractions(memberRepository, pinPasswordEncoder);
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    @DisplayName("내보냈거나 존재하지 않는 멤버의 PIN 재발급을 거부한다")
+    void rejectUnavailableMember(boolean exists) {
+        when(studyRepository.findByIdForUpdate(STUDY_ID))
+                .thenReturn(Optional.of(study));
+
+        if (exists) {
+            ReflectionTestUtils.setField(member, "removedAt", Instant.now());
+        }
+
+        when(memberRepository.findByIdAndStudyIdForUpdate(MEMBER_ID, STUDY_ID))
+                .thenReturn(exists ? Optional.of(member) : Optional.empty());
+
+        BusinessException exception = assertThrows(
+                BusinessException.class,
+                () -> memberService.reissuePin(LEADER_ID, STUDY_ID, MEMBER_ID)
+        );
+
+        assertEquals(ErrorCode.MEMBER_NOT_FOUND, exception.getErrorCode());
+        assertEquals(OLD_HASH, member.getPinHash());
+        assertEquals(0, member.getAuthVersion());
+
+        verifyNoInteractions(pinPasswordEncoder);
+    }
+
+    @Test
+    @DisplayName("스터디장의 PIN 재발급을 거부한다")
+    void rejectLeaderMember() {
+        Member leaderMember = Member.createLeaderMember(study);
+        ReflectionTestUtils.setField(leaderMember, "id", MEMBER_ID);
+
+        when(studyRepository.findByIdForUpdate(STUDY_ID))
+                .thenReturn(Optional.of(study));
+
+        when(memberRepository.findByIdAndStudyIdForUpdate(MEMBER_ID, STUDY_ID))
+                .thenReturn(Optional.of(leaderMember));
+
+        BusinessException exception = assertThrows(
+                BusinessException.class,
+                () -> memberService.reissuePin(LEADER_ID, STUDY_ID, MEMBER_ID)
+        );
+
+        assertEquals(ErrorCode.INVALID_REQUEST, exception.getErrorCode());
+        assertNull(leaderMember.getPinHash());
+        assertEquals(0, leaderMember.getAuthVersion());
+
+        verifyNoInteractions(pinPasswordEncoder);
+    }
+
     private void mockMemberSave() {
         // 실제 DB의 IDENTITY 발급을 모킹한다.
         AtomicLong sequence = new AtomicLong(1L);
@@ -178,5 +349,21 @@ class MemberServiceTest {
             ReflectionTestUtils.setField(member, "id", sequence.getAndIncrement());
             return member;
         });
+    }
+
+    // 재발급 대상 및 동일 스터디의 유효한 멤버 조회 설정
+    private void mockReissueTarget() {
+        Member leaderMember = Member.createLeaderMember(study);
+        Member otherMember = Member.createPinMember(study, OTHER_HASH);
+
+        when(studyRepository.findByIdForUpdate(STUDY_ID))
+                .thenReturn(Optional.of(study));
+
+        when(memberRepository.findByIdAndStudyIdForUpdate(MEMBER_ID, STUDY_ID))
+                .thenReturn(Optional.of(member));
+
+        when(memberRepository
+                .findAllByStudyIdAndRemovedAtIsNullOrderByIdAsc(STUDY_ID))
+                .thenReturn(List.of(leaderMember, member, otherMember));
     }
 }

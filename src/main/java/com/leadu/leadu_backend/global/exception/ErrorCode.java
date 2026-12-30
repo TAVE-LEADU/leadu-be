@@ -24,6 +24,8 @@ public enum ErrorCode {
 
     // Member
     MEMBERS_ALREADY_CREATED(HttpStatus.CONFLICT, "이미 멤버가 생성된 스터디입니다."),
+    MEMBER_NOT_FOUND(HttpStatus.NOT_FOUND, "스터디 멤버를 찾을 수 없습니다."),
+
     
     // Study
     STUDY_NOT_FOUND(HttpStatus.NOT_FOUND, "스터디를 찾을 수 없습니다."),

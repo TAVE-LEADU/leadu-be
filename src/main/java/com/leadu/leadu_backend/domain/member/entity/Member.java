@@ -83,4 +83,11 @@ public class Member {
         this.joinedAt = now;
         this.updatedAt = now;
     }
+
+    // PIN 재발급 및 기존 인증 무효화
+    public void reissuePin(String pinHash) {
+        this.pinHash = pinHash;
+        this.authVersion++;
+        this.updatedAt = Instant.now();
+    }
 }
